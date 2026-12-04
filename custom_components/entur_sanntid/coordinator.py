@@ -61,7 +61,16 @@ class Coordinator(DataUpdateCoordinator):
                     "points": self.points, "updated": int(now.timestamp())}
 
         call = upcoming[0]
-        following = upcoming[1] if len(upcoming) > 1 else None
+        # Departures in the same displayed minute share the first time slot.
+        first_minute = timestamp(call["expectedArrivalTime"]).astimezone(UTC).replace(
+            second=0, microsecond=0
+        )
+        next_minute = first_minute + timedelta(minutes=1)
+        following = next(
+            (candidate for candidate in upcoming[1:]
+             if timestamp(candidate["expectedArrivalTime"]) >= next_minute),
+            None,
+        )
         trip = f"{call['date']}:{call['serviceJourney']['id']}:{call['stopPositionInPattern']}"
         aimed = call["aimedArrivalTime"]
         arrival = call["expectedArrivalTime"]
