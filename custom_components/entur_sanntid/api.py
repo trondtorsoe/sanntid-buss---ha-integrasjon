@@ -30,8 +30,8 @@ TRIP = """
 query Trip($id: String!, $date: Date!) {
   serviceJourney(id: $id) {
     estimatedCalls(date: $date) {
-      stopPositionInPattern cancellation realtime aimedArrivalTime
-      expectedArrivalTime actualArrivalTime
+      stopPositionInPattern cancellation notExpectedArrival realtime aimedArrivalTime
+      expectedArrivalTime actualArrivalTime actualDepartureTime
       quay { name stopPlace { name } }
     }
   }
@@ -122,7 +122,8 @@ class Entur:
         pos = call["stopPositionInPattern"]
         return [previous_stop(row) for row in sorted(
             trip["estimatedCalls"], key=lambda row: row["stopPositionInPattern"]
-        ) if row["stopPositionInPattern"] < pos and not row["cancellation"]]
+        ) if row["stopPositionInPattern"] < pos and not row["cancellation"]
+                and not row["notExpectedArrival"]]
 
 
 def timestamp(value):
@@ -141,6 +142,7 @@ def previous_stop(row):
         "name": (quay["stopPlace"] or quay)["name"],
         "time": time,
         "actual": bool(actual),
+        "passed_at": actual or row["actualDepartureTime"],
         "delay": delay_minutes(time, row["aimedArrivalTime"])
         if actual or row["realtime"] else None,
     }
@@ -155,10 +157,25 @@ def connection(call):
     ]
 
 
-def next_call(calls, connections, now=None):
+def upcoming_calls(calls, connections, now=None):
+    """Return upcoming calls in arrival order, one per vehicle journey."""
     now = now or datetime.now(UTC)
-    return min(
+    arrivals = sorted(
         (call for call in calls if connection(call) in connections
          and timestamp(call["expectedArrivalTime"]) >= now),
-        key=lambda call: timestamp(call["expectedArrivalTime"]), default=None,
+        key=lambda call: timestamp(call["expectedArrivalTime"]),
     )
+    distinct = {}
+    for call in arrivals:
+        journey = (call["date"], call["serviceJourney"]["id"])
+        distinct.setdefault(journey, call)
+    return list(distinct.values())
+
+
+def stops_remaining(previous, now):
+    """Count from the last confirmed stop, including the selected stop."""
+    if previous is not None:
+        for remaining, stop in enumerate(reversed(previous), start=1):
+            if (passed := stop["passed_at"]) and timestamp(passed) <= now:
+                return remaining
+    return None

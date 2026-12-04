@@ -83,6 +83,17 @@ class EnturSanntidCard extends HTMLElement {
       ? "Entur er utilgjengelig akkurat nå."
       : attrs.statusmelding;
     element("div", status ?? "Venter på en oppdatering fra Entur.", card);
+    if (state.state !== "unavailable") {
+      if (attrs.stopp_igjen != null) {
+        element("div", `${attrs.stopp_igjen} stopp igjen for førstkommende`, card);
+      }
+      if (attrs.ankomst_etter) {
+        const next = new Intl.DateTimeFormat("nb-NO", {
+          weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo",
+        }).format(new Date(attrs.ankomst_etter));
+        element("div", `Avgangen etter: ${next}`, card);
+      }
+    }
     this.draw(card, attrs, state.state === "unavailable");
 
     if (attrs.tidligere_stopp?.length && state.state !== "unavailable") {

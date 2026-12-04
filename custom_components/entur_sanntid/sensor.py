@@ -14,6 +14,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         ("delay", "Forsinkelse", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
         ("trend", "Endring i forsinkelse", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
         ("message", "Statusmelding", None, None),
+        ("stops_remaining", "Stopp igjen", None, "stopp"),
     )])
 
 
@@ -54,6 +55,19 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
                 "historikk": self.coordinator.points,
                 "tidligere_stopp": data.get("previous"),
                 "statusmelding": data["message"],
+                "stopp_igjen": data.get("stops_remaining"),
+                "ankomst_etter": data["departure"].isoformat() if data.get("departure") else None,
+            }
+        if self.key == "departure":
+            if (call := data.get("following")) is None:
+                return {}
+            journey = call["serviceJourney"]
+            line = journey["line"]
+            return {
+                "avgang_id": f"{call['date']}:{journey['id']}:{call['stopPositionInPattern']}",
+                "linje": line["publicCode"] or line["name"],
+                "retning": (call["destinationDisplay"] or {}).get("frontText"),
+                "sanntid": call["realtime"],
             }
         if self.key == "message":
             return {"melding": data["message"], "avgang_id": data.get("trip")}

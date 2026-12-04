@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import EnturError, delay_minutes, next_call, timestamp
+from .api import EnturError, delay_minutes, stops_remaining, timestamp, upcoming_calls
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -54,12 +54,14 @@ class Coordinator(DataUpdateCoordinator):
             await self.record(datetime.now(UTC))
             raise UpdateFailed(f"Entur: {err}") from err
         now = datetime.now(UTC)
-        call = next_call(calls, cfg["connections"], now)
-        if call is None:
+        upcoming = upcoming_calls(calls, cfg["connections"], now)
+        if not upcoming:
             await self.record(now)
             return {"message": f"Ingen kommende avganger funnet ved {cfg['stop_name']}.",
                     "points": self.points, "updated": int(now.timestamp())}
 
+        call = upcoming[0]
+        following = upcoming[1] if len(upcoming) > 1 else None
         trip = f"{call['date']}:{call['serviceJourney']['id']}:{call['stopPositionInPattern']}"
         aimed = call["aimedArrivalTime"]
         arrival = call["expectedArrivalTime"]
@@ -105,7 +107,9 @@ class Coordinator(DataUpdateCoordinator):
                 message += f" Den {change} {amount} {unit}."
         return {
             "trip": trip, "arrival": timestamp(arrival),
-            "departure": timestamp(call["expectedDepartureTime"]), "delay": delay,
+            "departure": timestamp(following["expectedArrivalTime"]) if following else None,
+            "following": following, "delay": delay,
+            "stops_remaining": stops_remaining(previous, now),
             "message": message, "trend": trend, "previous": previous,
             "realtime": call["realtime"], "points": self.points, "minutes": minutes,
             "updated": int(now.timestamp()), "line": number, "destination": destination,
