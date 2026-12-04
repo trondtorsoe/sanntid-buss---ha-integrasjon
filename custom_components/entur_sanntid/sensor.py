@@ -1,4 +1,6 @@
 """Arrival, departure, delay and speech text entities."""
+from datetime import datetime
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import UnitOfTime
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -12,7 +14,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
                         for key, name, device_class, unit in (
         ("arrival", "Neste ankomst", SensorDeviceClass.TIMESTAMP, None),
         ("departure", "Neste avgang", SensorDeviceClass.TIMESTAMP, None),
-        ("departure_clock", "Avgangen etter klokkeslett", None, None),
+        ("departure_clock", "Statusmelding neste tur", None, None),
         ("delay", "Forsinkelse", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
         ("trend", "Endring i forsinkelse", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
         ("message", "Statusmelding", None, None),
@@ -41,8 +43,17 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
     @property
     def native_value(self):
         if self.key == "departure_clock":
-            departure = self.coordinator.data.get("departure")
-            return departure.astimezone(OSLO).strftime("%H:%M") if departure else None
+            data = self.coordinator.data
+            if (call := data.get("following")) is None:
+                return None
+            departure = data["departure"].astimezone(OSLO)
+            info = self.following_attributes(data)
+            mode = "Tog" if call["serviceJourney"]["line"]["transportMode"] == "rail" else "Buss"
+            direction = f" mot {info['retning']}" if info["retning"] else ""
+            day = departure.strftime(" %d.%m.") if departure.date() != datetime.now(OSLO).date() else ""
+            scheduled = " (rutetid)" if not info["sanntid"] else ""
+            message = f"{mode} {info['linje']}{direction}{day} kl. {departure:%H:%M}{scheduled}"
+            return message if len(message) <= 255 else message[:254] + "…"
         value = self.coordinator.data.get(self.key)
         if self.key == "message" and value and len(value) > 255:
             return value[:254] + "…"
