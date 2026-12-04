@@ -1,6 +1,6 @@
 """Entur Journey Planner and stop search."""
 import asyncio
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from time import monotonic
 
 from aiohttp import ClientError, ClientTimeout
@@ -15,10 +15,11 @@ FIELDS = """
   destinationDisplay { frontText }
 """
 QUERY = """
-query NextCalls($id: String!, $filters: [EstimatedCallFilterInput!]!) {
+query NextCalls($id: String!, $filters: [EstimatedCallFilterInput!]!,
+                $start: DateTime, $seconds: Int!) {
   stopPlace(id: $id) {
     name
-    estimatedCalls(timeRange: 604800, numberOfDepartures: 500,
+    estimatedCalls(startTime: $start, timeRange: $seconds, numberOfDepartures: 500,
       numberOfDeparturesPerLineAndDestinationDisplay: 8, filters: $filters) {
       %s
     }
@@ -85,11 +86,26 @@ class Entur:
             if (p := feature["properties"])["id"].startswith("NSR:StopPlace:")
         }
 
-    async def calls(self, stop, lines=()):
+    async def configuration_calls(self, stop):
+        # Query each day explicitly so rare departures are available in setup.
+        start = datetime.now(UTC)
+        calls = []
+        for day in range(7):
+            calls.extend(await self.calls(
+                stop, start=start + timedelta(days=day), seconds=86400,
+            ))
+        return calls
+
+    async def calls(self, stop, lines=(), *, start=None, seconds=604800):
         select = {"transportModes": [{"transportMode": "bus"}, {"transportMode": "rail"}]}
         if lines:
             select["lines"] = sorted(set(lines))
-        result = await self.graphql(QUERY, {"id": stop, "filters": [{"select": [select]}]})
+        result = await self.graphql(QUERY, {
+            "id": stop,
+            "filters": [{"select": [select]}],
+            "start": start.isoformat() if start is not None else None,
+            "seconds": seconds,
+        })
         if result["stopPlace"] is None:
             raise EnturError("Unknown stop")
         return [call for call in result["stopPlace"]["estimatedCalls"]

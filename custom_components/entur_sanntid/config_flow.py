@@ -53,7 +53,7 @@ class EnturConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input:
             self.stop_id = user_input["stop"]
             try:
-                calls = await get_client(self.hass).calls(self.stop_id)
+                calls = await get_client(self.hass).configuration_calls(self.stop_id)
             except EnturError:
                 errors["base"] = "cannot_connect"
             else:
