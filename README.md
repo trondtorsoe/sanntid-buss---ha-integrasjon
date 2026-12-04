@@ -1,5 +1,7 @@
 # Entur sanntid for Home Assistant
 
+<img src="custom_components/entur_sanntid/brand/icon.png" alt="Entur sanntid" width="96">
+
 Følg neste buss eller tog ved valgte stopp i Norge. Opprett flere oppføringer med egne valg av linjer og retninger, for eksempel én oppføring for bussen hjemmefra og én for toget hjem.
 
 ## Installer
