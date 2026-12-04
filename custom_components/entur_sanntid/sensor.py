@@ -4,6 +4,7 @@ from homeassistant.const import UnitOfTime
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
+from .coordinator import OSLO
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -11,6 +12,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
                         for key, name, device_class, unit in (
         ("arrival", "Neste ankomst", SensorDeviceClass.TIMESTAMP, None),
         ("departure", "Neste avgang", SensorDeviceClass.TIMESTAMP, None),
+        ("departure_clock", "Avgangen etter klokkeslett", None, None),
         ("delay", "Forsinkelse", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
         ("trend", "Endring i forsinkelse", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
         ("message", "Statusmelding", None, None),
@@ -38,6 +40,9 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def native_value(self):
+        if self.key == "departure_clock":
+            departure = self.coordinator.data.get("departure")
+            return departure.astimezone(OSLO).strftime("%H:%M") if departure else None
         value = self.coordinator.data.get(self.key)
         if self.key == "message" and value and len(value) > 255:
             return value[:254] + "…"
@@ -57,18 +62,24 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
                 "statusmelding": data["message"],
                 "stopp_igjen": data.get("stops_remaining"),
                 "ankomst_etter": data["departure"].isoformat() if data.get("departure") else None,
+                "avgangen_etter": self.following_attributes(data),
             }
-        if self.key == "departure":
-            if (call := data.get("following")) is None:
-                return {}
-            journey = call["serviceJourney"]
-            line = journey["line"]
-            return {
-                "avgang_id": f"{call['date']}:{journey['id']}:{call['stopPositionInPattern']}",
-                "linje": line["publicCode"] or line["name"],
-                "retning": (call["destinationDisplay"] or {}).get("frontText"),
-                "sanntid": call["realtime"],
-            }
+        if self.key in ("departure", "departure_clock"):
+            return self.following_attributes(data)
         if self.key == "message":
             return {"melding": data["message"], "avgang_id": data.get("trip")}
         return {"avgang_id": data.get("trip")}
+
+    @staticmethod
+    def following_attributes(data):
+        if (call := data.get("following")) is None:
+            return {}
+        journey = call["serviceJourney"]
+        line = journey["line"]
+        return {
+            "avgang_id": f"{call['date']}:{journey['id']}:{call['stopPositionInPattern']}",
+            "linje": line["publicCode"] or line["name"],
+            "retning": (call["destinationDisplay"] or {}).get("frontText"),
+            "sanntid": call["realtime"],
+            "ankomst": data["departure"].isoformat(),
+        }

@@ -91,7 +91,9 @@ class EnturSanntidCard extends HTMLElement {
         const next = new Intl.DateTimeFormat("nb-NO", {
           weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo",
         }).format(new Date(attrs.ankomst_etter));
-        element("div", `Avgangen etter: ${next}`, card);
+        const { linje, retning } = attrs.avgangen_etter ?? {};
+        const route = [linje, retning].filter(Boolean).join(" mot ");
+        element("div", `Avgangen etter: ${next}${route ? ` · ${route}` : ""}`, card);
       }
     }
     this.draw(card, attrs, state.state === "unavailable");
