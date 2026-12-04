@@ -1,0 +1,148 @@
+"""Entur Journey Planner and stop search."""
+import asyncio
+from datetime import UTC, datetime
+from time import monotonic
+
+from aiohttp import ClientError, ClientTimeout
+
+BASE = "https://api.entur.io"
+HEADERS = {"ET-Client-Name": "trondtorsoe-entur-sanntid-ha"}
+FIELDS = """
+  date stopPositionInPattern forBoarding cancellation notExpectedArrival
+  notExpectedDeparture realtime aimedArrivalTime expectedArrivalTime expectedDepartureTime
+  quay { id name  }
+  serviceJourney { id directionType line { id name publicCode transportMode } }
+  destinationDisplay { frontText }
+"""
+QUERY = """
+query NextCalls($id: String!, $filters: [EstimatedCallFilterInput!]!) {
+  stopPlace(id: $id) {
+    name
+    estimatedCalls(timeRange: 604800, numberOfDepartures: 500,
+      numberOfDeparturesPerLineAndDestinationDisplay: 8, filters: $filters) {
+      %s
+    }
+  }
+}
+""" % FIELDS
+TRIP = """
+query Trip($id: String!, $date: Date!) {
+  serviceJourney(id: $id) {
+    estimatedCalls(date: $date) {
+      stopPositionInPattern cancellation realtime aimedArrivalTime
+      expectedArrivalTime actualArrivalTime
+      quay { name stopPlace { name } }
+    }
+  }
+}
+"""
+
+
+class EnturError(Exception):
+    """Entur could not provide data."""
+
+
+class Entur:
+    """Share the HTTP session and respect API backoff across entries."""
+
+    def __init__(self, session):
+        self.session = session
+        self.retry_at = 0
+        self.lock = asyncio.Lock()
+
+    async def request(self, path, *, params=None, payload=None):
+        async with self.lock:
+            if monotonic() < self.retry_at:
+                raise EnturError("Entur rate limit")
+            try:
+                async with self.session.request(
+                    "POST" if payload else "GET", BASE + path,
+                    params=params, json=payload, headers=HEADERS,
+                    timeout=ClientTimeout(total=12),
+                ) as response:
+                    if response.status == 429:
+                        retry = response.headers.get("Retry-After", "")
+                        self.retry_at = monotonic() + (int(retry) if retry.isdecimal() else 60)
+                    response.raise_for_status()
+                    return await response.json()
+            except (ClientError, TimeoutError, ValueError) as err:
+                raise EnturError(str(err)) from err
+
+    async def graphql(self, query, variables):
+        result = await self.request("/journey-planner/v3/graphql",
+                                    payload={"query": query, "variables": variables})
+        if result.get("errors") or not result.get("data"):
+            raise EnturError(str(result.get("errors", "Empty response")))
+        return result["data"]
+
+    async def search(self, name):
+        result = await self.request("/geocoder/v1/autocomplete", params={
+            "text": name, "layers": "venue", "size": 20,
+        })
+        return {
+            p["id"]: p["label"]
+            for feature in result.get("features", [])
+            if (p := feature["properties"])["id"].startswith("NSR:StopPlace:")
+        }
+
+    async def calls(self, stop, lines=()):
+        select = {"transportModes": [{"transportMode": "bus"}, {"transportMode": "rail"}]}
+        if lines:
+            select["lines"] = sorted(set(lines))
+        result = await self.graphql(QUERY, {"id": stop, "filters": [{"select": [select]}]})
+        if result["stopPlace"] is None:
+            raise EnturError("Unknown stop")
+        return [call for call in result["stopPlace"]["estimatedCalls"]
+                if call["forBoarding"] and not call["cancellation"]
+                and not call["notExpectedArrival"] and not call["notExpectedDeparture"]]
+
+    async def previous(self, call):
+        result = await self.graphql(TRIP, {
+            "id": call["serviceJourney"]["id"], "date": call["date"],
+        })
+        trip = result.get("serviceJourney")
+        if not trip:
+            return []
+        pos = call["stopPositionInPattern"]
+        return [previous_stop(row) for row in sorted(
+            trip["estimatedCalls"], key=lambda row: row["stopPositionInPattern"]
+        ) if row["stopPositionInPattern"] < pos and not row["cancellation"]]
+
+
+def timestamp(value):
+    return datetime.fromisoformat(value)
+
+
+def delay_minutes(expected, planned):
+    return round((timestamp(expected) - timestamp(planned)).total_seconds() / 60, 1)
+
+
+def previous_stop(row):
+    actual = row["actualArrivalTime"]
+    time = actual or row["expectedArrivalTime"]
+    quay = row["quay"]
+    return {
+        "name": (quay["stopPlace"] or quay)["name"],
+        "time": time,
+        "actual": bool(actual),
+        "delay": delay_minutes(time, row["aimedArrivalTime"])
+        if actual or row["realtime"] else None,
+    }
+
+
+def connection(call):
+    journey = call["serviceJourney"]
+    return [
+        journey["line"]["id"],
+        journey["directionType"] or "",
+        (call["destinationDisplay"] or {}).get("frontText") or "",
+    ]
+
+
+def next_call(calls, connections, now=None):
+    now = now or datetime.now(UTC)
+    return min(
+        (call for call in calls if connection(call) in connections
+         and timestamp(call["expectedArrivalTime"]) >= now),
+        key=lambda call: timestamp(call["expectedArrivalTime"]), default=None,
+    )

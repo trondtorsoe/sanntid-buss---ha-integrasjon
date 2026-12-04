@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "search": {
+        "title": "Søk etter stoppested",
+        "description": "Søk på holdeplass, stasjon eller sted, for eksempel Åslyveien, Drammen.",
+        "data": {"search": "Stoppested eller stasjon"}
+      },
+      "stop": {
+        "title": "Velg stoppested",
+        "data": {"stop": "Stoppested"}
+      },
+      "connections": {
+        "title": "Velg linjer og retning",
+        "description": "Velg én eller flere forbindelser. For en opplesingsknapp, velg både stemme og mediespiller.",
+        "data": {
+          "connections": "Linjer og retninger",
+          "name": "Navn på oppføringen",
+          "tts": "Tekst til tale",
+          "player": "Mediespiller"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Fikk ikke svar fra Entur. Prøv igjen om litt.",
+      "no_stops": "Ingen stopp funnet. Prøv å legge til kommunen.",
+      "no_connections": "Velg minst én forbindelse. Hvis ingen vises, prøv et annet stoppested.",
+      "speech_pair": "Velg både tekst til tale og mediespiller, eller la begge stå tomme.",
+      "duplicate": "Det finnes allerede en oppføring med samme stopp og forbindelser."
+    },
+    "abort": {
+      "already_configured": "Denne oppføringen finnes allerede.",
+      "reconfigure_successful": "Oppføringen er oppdatert."
+    }
+  }
+}

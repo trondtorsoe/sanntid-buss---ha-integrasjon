@@ -1,1 +1,26 @@
-# sanntid-buss---ha-integrasjon
+# Entur sanntid for Home Assistant
+
+Følg neste buss eller tog ved valgte stopp i Norge. Opprett flere oppføringer med egne valg av linjer og retninger, for eksempel én oppføring for bussen hjemmefra og én for toget hjem.
+
+## Installer
+
+1. I Home Assistant 2026.11 eller nyere, åpne **Innstillinger → Markedsplass → Legg til fra lenke**.
+2. Lim inn [repoets GitHub-lenke](https://github.com/trondtorsoe/sanntid-buss---ha-integrasjon), velg integrasjon, og installer **Entur sanntid**. Koble til GitHub hvis Markedsplassen ber om det.
+3. Start Home Assistant på nytt og åpne **Innstillinger → Enheter og tjenester → Legg til integrasjon → Entur sanntid**.
+4. Søk for eksempel etter **Åslyveien, Drammen**, velg stoppet og deretter **Buss 56 → Strømsø torg**. Gi oppføringen et navn. Du kan legge til flere forbindelser i samme oppføring eller opprette flere oppføringer.
+5. Velg en tekst-til-tale-enhet og en mediespiller hvis du vil ha knappen **Les opp status**. Velg en norsk stemme i tekst-til-tale-integrasjonen.
+6. For å endre valgene, åpne menyen for oppføringen under **Enheter og tjenester** og velg **Konfigurer på nytt**.
+
+## Dashbord og varsler
+
+Legg til kortet **Entur sanntid** på dashbordet og velg oppføringens **Forsinkelse**-sensor. Om kortet ikke vises i menyen etter installasjon, last dashbordet på nytt. Kortet viser statusmeldingen, grafen for den siste timen og de tidligere stoppene Entur rapporterer for avgangen. Grafen bruker målehistorikk som integrasjonen lagrer lokalt i inntil 24 timer. Ny avgang eller manglende sanntid bryter kurven. Tidligere avganger vises i grått.
+
+Sensorene **Neste ankomst** og **Neste avgang** kan brukes direkte i tidsutløsere. **Forsinkelse** og **Endring i forsinkelse** måles i minutter. Endringen sammenligner dagens anslag med det tidligste lagrede sanntidsanslaget de siste 15 minuttene for samme avgang. En negativ endring betyr at kjøretøyet tar inn forsinkelse. Samme forbindelse kan ha ulike avgangs-ID-er gjennom dagen.
+
+Bruk **Statusmelding** som tekst på dashbordet eller i en automasjon. For å lese opp meldingen, la automasjonen utføre handlingen **Knapp: Trykk** på **Les opp status**. Eksempel på en regel i automasjonseditoren er å utløse når **Endring i forsinkelse** går under `-2` og kreve at **Forsinkelse** har attributtet `minutter_til_ankomst` under `5`. Hvis du vil begrense ordlyden til én opplesing per avgang, kan automasjonen lagre og sammenligne attributtet `avgang_id` med en teksthjelper. Du kan også bruke knappen manuelt.
+
+## Data
+
+Integrasjonen sjekker Entur omtrent hvert minutt per oppføring. Den følger den tidligste forventede ankomsten blant valgte forbindelser. Ved manglende sanntid brukes rutetid, mens forsinkelsen blir ukjent. Linjevalg tilbys fra avganger Entur finner i løpet av de neste sju dagene. Faktiske passeringer for tidligere stopp avhenger av hva transportselskapet leverer til Entur.
+
+Inneholder data under [Norsk lisens for offentlige data (NLOD)](https://data.norge.no/nlod/no/2.0) tilgjengeliggjort av [Entur AS](https://developer.entur.no/apis/open). Integrasjonen filtrerer avganger og beregner forsinkelse og trend fra dataene.

@@ -1,0 +1,60 @@
+"""Arrival, departure, delay and speech text entities."""
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.const import UnitOfTime
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .const import DOMAIN
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    async_add_entities([EnturSensor(entry, key, name, device_class, unit)
+                        for key, name, device_class, unit in (
+        ("arrival", "Neste ankomst", SensorDeviceClass.TIMESTAMP, None),
+        ("departure", "Neste avgang", SensorDeviceClass.TIMESTAMP, None),
+        ("delay", "Forsinkelse", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
+        ("trend", "Endring i forsinkelse", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
+        ("message", "Statusmelding", None, None),
+    )])
+
+
+class EnturSensor(CoordinatorEntity, SensorEntity):
+    """Expose data for dashboards and automations."""
+
+    _attr_has_entity_name = True
+    _unrecorded_attributes = frozenset({"historikk", "tidligere_stopp", "sist_oppdatert"})
+
+    def __init__(self, entry, key, name, device_class, unit):
+        super().__init__(entry.runtime_data)
+        self.key = key
+        self._attr_name = name
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._attr_device_class = device_class
+        self._attr_native_unit_of_measurement = unit
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)}, "name": entry.title,
+            "manufacturer": "Entur", "entry_type": "service",
+        }
+
+    @property
+    def native_value(self):
+        value = self.coordinator.data.get(self.key)
+        if self.key == "message" and value and len(value) > 255:
+            return value[:254] + "…"
+        return value
+
+    @property
+    def extra_state_attributes(self):
+        data = self.coordinator.data
+        if self.key == "delay":
+            return {
+                "avgang_id": data.get("trip"),
+                "sanntid": data.get("realtime", False),
+                "minutter_til_ankomst": data.get("minutes"),
+                "sist_oppdatert": data["updated"],
+                "historikk": self.coordinator.points,
+                "tidligere_stopp": data.get("previous"),
+                "statusmelding": data["message"],
+            }
+        if self.key == "message":
+            return {"melding": data["message"], "avgang_id": data.get("trip")}
+        return {"avgang_id": data.get("trip")}

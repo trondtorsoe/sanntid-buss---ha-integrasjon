@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "search": {
+        "title": "Find a stop",
+        "description": "Search by stop, station or place name, for example Åslyveien, Drammen.",
+        "data": {"search": "Stop or station"}
+      },
+      "stop": {
+        "title": "Select a stop",
+        "data": {"stop": "Stop"}
+      },
+      "connections": {
+        "title": "Select lines and destinations",
+        "description": "Choose one or more connections. For a speak button, select both a voice and a media player.",
+        "data": {
+          "connections": "Lines and destinations",
+          "name": "Name of this entry",
+          "tts": "Text to speech",
+          "player": "Media player"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Entur did not respond. Try again shortly.",
+      "no_stops": "No stops found. Try adding the municipality.",
+      "no_connections": "Select at least one connection. If none appear, try another stop.",
+      "speech_pair": "Select both a text-to-speech entity and a media player, or leave both empty.",
+      "duplicate": "An entry with the same stop and connections already exists."
+    },
+    "abort": {
+      "already_configured": "This entry already exists.",
+      "reconfigure_successful": "The entry was updated."
+    }
+  }
+}
