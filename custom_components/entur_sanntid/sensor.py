@@ -22,7 +22,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         ("stops_remaining", "Stopp igjen", None, "stopp"),
         ("vehicle_next_stop", "Neste stopp for kjøretøyet", None, None),
         ("entur_fetched", "Hentet fra Entur", SensorDeviceClass.TIMESTAMP, None),
-        ("entur_passage", "Siste passering fra Entur", SensorDeviceClass.TIMESTAMP, None),
+        ("entur_passage", "Foregående stopp passert", SensorDeviceClass.TIMESTAMP, None),
     )])
 
 

@@ -22,7 +22,7 @@ Legg til kortet **Entur sanntid** på dashbordet og velg oppføringens **Forsink
 
 Bruk **Statusmelding** som tekst på dashbordet eller i en automasjon. Hvis **Les opp status** allerede er satt opp, kan automasjonen utføre handlingen **Knapp: Trykk** på **Les opp status**. Eksempel på en regel i automasjonseditoren er å utløse når **Forsinkelse - endring** går under `-2` og kreve at **Forsinkelse** har attributtet `minutter_til_ankomst` under `5`. Hvis du vil begrense ordlyden til én opplesing per avgang, kan automasjonen lagre og sammenligne attributtet `avgang_id` med en teksthjelper. Du kan også bruke knappen manuelt.
 
-**Hentet fra Entur** er tidspunktet Home Assistant mottok avgangene. **Siste passering fra Entur** er den siste faktiske ankomsten eller avgangen Entur har rapportert ved et tidligere stopp for kjøretøyet.
+**Hentet fra Entur** er tidspunktet Home Assistant mottok avgangene. **Foregående stopp passert** er den siste faktiske ankomsten eller avgangen Entur har rapportert ved et tidligere stopp for kjøretøyet.
 
 ## Data
 
