@@ -16,17 +16,11 @@
       },
       "connections": {
         "title": "Velg linjer og retning",
-        "description": "Velg én eller flere forbindelser.",
+        "description": "Velg linjer som går samme vei. Destinasjonsteksten gjelder hele oppføringen. Tomt felt bruker destinasjonen fra Entur.",
         "data": {
           "window_minutes": "Tidsvindu i minutter",
           "connections": "Linjer og retninger",
-          "name": "Navn på oppføringen"
-        }
-      },
-      "display_direction": {
-        "title": "Destinasjonstekst",
-        "description": "{connection}. Skriv retningen du vil se i statusmeldingen. La feltet stå tomt for å bruke destinasjonen fra Entur.",
-        "data": {
+          "name": "Navn på oppføringen",
           "direction": "Destinasjonstekst"
         }
       }

@@ -94,14 +94,15 @@ class EnturConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         **{key: old[key] for key in ("tts", "player") if key in old},
                         "window_minutes": user_input.get("window_minutes", DEFAULT_WINDOW_MINUTES),
                     }
-                    self.pending_entry = (title, uid, data)
-                    self.direction_keys = iter(keys)
-                    self.original_directions = (
-                        old.get("display_directions", {}) if old.get("stop") == self.stop_id else {}
-                    )
-                    self.directions = {}
-                    self.direction_key = next(self.direction_keys, None)
-                    return await self.async_step_display_direction()
+                    alias = user_input.get("direction", "").strip()
+                    data["display_directions"] = dict.fromkeys(keys, alias) if alias else {}
+                    if reconfigure:
+                        return self.async_update_reload_and_abort(
+                            self._get_reconfigure_entry(), title=title, unique_id=uid, data=data,
+                        )
+                    await self.async_set_unique_id(uid)
+                    self._abort_if_unique_id_configured()
+                    return self.async_create_entry(title=title, data=data)
 
         old_keys = [json.dumps(key) for key in old.get("connections", [])
                     if json.dumps(key) in self.connections]
@@ -112,42 +113,14 @@ class EnturConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 "window_minutes", old.get("window_minutes", DEFAULT_WINDOW_MINUTES)
             )): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
             vol.Optional("name"): str,
-
-
+            vol.Optional("direction"): vol.All(str, vol.Length(max=80)),
         }
+        aliases = set(old.get("display_directions", {}).values()) if old.get("stop") == self.stop_id else set()
         suggested = user_input or {
+            "direction": next(iter(aliases)) if len(aliases) == 1 else "",
             "name": self._get_reconfigure_entry().title if reconfigure else "",
         }
         return self.async_show_form(step_id="connections", errors=errors,
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema(schema), {key: value for key, value in suggested.items() if value is not None}
             ))
-
-
-    async def async_step_display_direction(self, user_input=None):
-        if user_input is not None:
-            alias = user_input.get("direction", "").strip()
-            if alias:
-                self.directions[self.direction_key] = alias
-            self.direction_key = next(self.direction_keys, None)
-
-        key = self.direction_key
-        if key is not None:
-            return self.async_show_form(
-                step_id="display_direction",
-                description_placeholders={"connection": self.connections[key]},
-                data_schema=vol.Schema({
-                    vol.Optional("direction", default=self.original_directions.get(key, "")):
-                        vol.All(str, vol.Length(max=80)),
-                }),
-            )
-
-        title, uid, data = self.pending_entry
-        data["display_directions"] = self.directions
-        if self.source == config_entries.SOURCE_RECONFIGURE:
-            return self.async_update_reload_and_abort(
-                self._get_reconfigure_entry(), title=title, unique_id=uid, data=data,
-            )
-        await self.async_set_unique_id(uid)
-        self._abort_if_unique_id_configured()
-        return self.async_create_entry(title=title, data=data)

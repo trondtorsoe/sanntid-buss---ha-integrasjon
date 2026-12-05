@@ -12,7 +12,7 @@ Følg neste buss eller tog ved valgte stopp i Norge. Opprett flere oppføringer 
 4. Søk for eksempel etter **Hallset, Trondheim** og velg **buss 3 mot Lohove**, eller søk etter **Bergen stasjon** og velg **tog L4 mot Arna**. Gi oppføringen et navn. Du kan legge til flere forbindelser i samme oppføring eller opprette flere oppføringer.
 5. For å endre valgene, åpne menyen for oppføringen under **Enheter og tjenester** og velg **Konfigurer på nytt**.
 
-Etter linjevalget kan du skrive **Destinasjonstekst** for hver forbindelse. Tomt felt bruker destinasjonen fra Entur.
+Skriv **Destinasjonstekst** på samme side som linjevalget. Teksten gjelder alle forbindelser i oppføringen. Tomt felt bruker destinasjonen fra Entur.
 
 ## Dashbord og varsler
 

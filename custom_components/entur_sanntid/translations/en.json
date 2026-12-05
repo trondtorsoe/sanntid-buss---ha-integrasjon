@@ -16,17 +16,11 @@
       },
       "connections": {
         "title": "Select lines and destinations",
-        "description": "Choose one or more connections.",
+        "description": "Choose lines going in the same direction. Destination text applies to the whole entry. Leave blank to use destinations from Entur.",
         "data": {
           "window_minutes": "Time window in minutes",
           "connections": "Lines and destinations",
-          "name": "Name of this entry"
-        }
-      },
-      "display_direction": {
-        "title": "Destination text",
-        "description": "{connection}. Enter the direction to show in the status message. Leave blank to use the destination from Entur.",
-        "data": {
+          "name": "Name of this entry",
           "direction": "Destination text"
         }
       }

@@ -47,6 +47,7 @@ class Coordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self):
         cfg = self.config
+        stop_name = cfg["stop_name"].split(", ", 1)[0]
         lines = [key[0] for key in cfg["connections"]]
         try:
             calls = await self.client.calls(cfg["stop"], lines)
@@ -57,7 +58,7 @@ class Coordinator(DataUpdateCoordinator):
         upcoming = upcoming_calls(calls, cfg["connections"], now)
         if not upcoming:
             await self.record(now)
-            return {"message": f"Ingen kommende avganger funnet ved {cfg['stop_name']}.",
+            return {"message": f"Ingen kommende avganger funnet ved {stop_name}.",
                     "points": self.points, "updated": int(now.timestamp())}
 
         call = upcoming[0]
@@ -104,10 +105,10 @@ class Coordinator(DataUpdateCoordinator):
         minutes = max(0, ceil((timestamp(arrival) - now).total_seconds() / 60))
         until = f"{minutes} minutt" + ("" if minutes == 1 else "er")
         if delay is None:
-            message = (f"{label} skal etter rutetabellen komme til {cfg['stop_name']} "
+            message = (f"{label} skal etter rutetabellen komme til {stop_name} "
                        f"klokka {clock}. Sanntidsinformasjon mangler.")
         else:
-            message = (f"{label} er ventet ved {cfg['stop_name']} "
+            message = (f"{label} er ventet ved {stop_name} "
                        f"om {until}, klokka {clock}.")
             if delay:
                 amount = f"{abs(delay):g}".replace(".", ",")
