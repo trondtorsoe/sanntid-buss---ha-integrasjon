@@ -40,6 +40,17 @@ query Trip($id: String!, $date: Date!) {
 """
 
 
+VEHICLES = """
+query Position($id: String!, $date: String!) {
+  vehicles(serviceJourneyId: $id, date: $date) {
+    serviceJourney { id }
+    lastUpdated
+    location { latitude longitude }
+  }
+}
+"""
+
+
 class EnturError(Exception):
     """Entur could not provide data."""
 
@@ -70,8 +81,8 @@ class Entur:
             except (ClientError, TimeoutError, ValueError) as err:
                 raise EnturError(str(err)) from err
 
-    async def graphql(self, query, variables):
-        result = await self.request("/journey-planner/v3/graphql",
+    async def graphql(self, query, variables, *, path="/journey-planner/v3/graphql"):
+        result = await self.request(path,
                                     payload={"query": query, "variables": variables})
         if result.get("errors") or not result.get("data"):
             raise EnturError(str(result.get("errors", "Empty response")))
@@ -113,6 +124,22 @@ class Entur:
         return [call for call in result["stopPlace"]["estimatedCalls"]
                 if call["forBoarding"] and not call["cancellation"]
                 and not call["notExpectedArrival"] and not call["notExpectedDeparture"]]
+
+    async def position(self, call):
+        journey_id = call["serviceJourney"]["id"]
+        result = await self.graphql(VEHICLES, {
+            "id": journey_id, "date": call["date"],
+        }, path="/realtime/v2/vehicles/graphql")
+        positions = []
+        for vehicle in result["vehicles"]:
+            location = vehicle["location"]
+            reported = vehicle["lastUpdated"]
+            if (vehicle.get("serviceJourney") or {}).get("id") != journey_id or not location or not reported:
+                continue
+            lat, lon = location["latitude"], location["longitude"]
+            if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180:
+                positions.append((timestamp(reported), lat, lon))
+        return max(positions, default=None)
 
     async def previous(self, call):
         result = await self.graphql(TRIP, {

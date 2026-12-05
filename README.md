@@ -24,8 +24,10 @@ Bruk **Statusmelding** som tekst på dashbordet eller i en automasjon. Hvis **Le
 
 **Hentet fra Entur** er tidspunktet Home Assistant mottok avgangene. **Foregående stopp passert** er den siste faktiske ankomsten eller avgangen Entur har rapportert ved et tidligere stopp for kjøretøyet.
 
+**Versjon** viser installert Entur sanntid-versjon. **Vis kjøretøy på kart** åpner siste rapporterte GPS-punkt for den valgte avgangen. **Posisjon rapportert** viser tidspunktet Entur oppga for GPS-punktet. Sensorene er ukjente når avgangen mangler posisjon.
+
 ## Data
 
-Integrasjonen sjekker Entur omtrent hvert minutt per oppføring. Den følger den tidligste forventede ankomsten blant valgte forbindelser. Ved manglende sanntid brukes rutetid, mens forsinkelsen blir ukjent. Linjevalg tilbys fra avganger Entur finner i løpet av de neste sju dagene. Faktiske passeringer for tidligere stopp avhenger av hva transportselskapet leverer til Entur.
+Integrasjonen sjekker Entur per oppføring omtrent hvert 15. minutt når det er over én time igjen, hvert femte minutt fra 20 til 60 minutter og hvert minutt under 20 minutter. Under fem minutter sjekker den hvert 30. sekund når sanntid finnes. Intervallene kan forkortes ved overgangen til en ny tidsgrense. Den følger den tidligste forventede ankomsten blant valgte forbindelser. Ved manglende sanntid brukes rutetid, mens forsinkelsen blir ukjent. Linjevalg tilbys fra avganger Entur finner i løpet av de neste sju dagene. Faktiske passeringer for tidligere stopp avhenger av hva transportselskapet leverer til Entur.
 
 Inneholder data under [Norsk lisens for offentlige data (NLOD)](https://data.norge.no/nlod/no/2.0) tilgjengeliggjort av [Entur AS](https://developer.entur.no/apis/open). Integrasjonen filtrerer avganger og beregner forsinkelse og trend fra dataene.

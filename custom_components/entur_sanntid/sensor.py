@@ -6,7 +6,7 @@ from homeassistant.const import UnitOfTime
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import display_direction
-from .const import DEFAULT_WINDOW_MINUTES, DOMAIN
+from .const import DEFAULT_WINDOW_MINUTES, DOMAIN, VERSION
 from .coordinator import OSLO
 
 
@@ -21,6 +21,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
         ("message", "Statusmelding", None, None),
         ("stops_remaining", "Stopp igjen", None, "stopp"),
         ("vehicle_next_stop", "Neste stopp for kjøretøyet", None, None),
+        ("position_reported", "Posisjon rapportert", SensorDeviceClass.TIMESTAMP, None),
+        ("vehicle_map", "Kartlenke for kjøretøyet", None, None),
+        ("version", "Versjon", None, None),
         ("entur_fetched", "Hentet fra Entur", SensorDeviceClass.TIMESTAMP, None),
         ("entur_passage", "Foregående stopp passert", SensorDeviceClass.TIMESTAMP, None),
     )])
@@ -41,11 +44,13 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
         self._attr_native_unit_of_measurement = unit
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)}, "name": entry.title,
-            "manufacturer": "Entur", "entry_type": "service",
+            "manufacturer": "Entur", "entry_type": "service", "sw_version": VERSION,
         }
 
     @property
     def native_value(self):
+        if self.key == "version":
+            return VERSION
         if self.key == "entur_fetched":
             return datetime.fromtimestamp(self.coordinator.data["updated"], UTC)
         if self.key == "departure_clock":
@@ -73,6 +78,8 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
                 "statusmelding": data["message"],
                 "stopp_igjen": data.get("stops_remaining"),
                 "stopp_igjen_anslag": data.get("stops_estimated"),
+                "kartlenke": data.get("vehicle_map"),
+                "posisjon_rapportert": data["position_reported"].isoformat() if data.get("position_reported") else None,
                 "kjoretoy_neste_stopp": data.get("vehicle_next_stop"),
                 "ankomst_etter": data["departure"].isoformat() if data.get("departure") else None,
                 "avgangen_etter": self.following_attributes(data),

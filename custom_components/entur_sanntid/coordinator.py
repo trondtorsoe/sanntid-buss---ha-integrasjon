@@ -2,6 +2,7 @@
 from datetime import UTC, datetime, timedelta
 import logging
 from math import ceil
+from time import monotonic
 from zoneinfo import ZoneInfo
 
 from homeassistant.helpers.storage import Store
@@ -12,6 +13,15 @@ from .const import DEFAULT_WINDOW_MINUTES, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 OSLO = ZoneInfo("Europe/Oslo")
+
+
+def refresh_interval(seconds_until, realtime):
+    """Wake at a polling threshold if it comes before the next interval."""
+    for threshold, interval in ((3600, 900), (1200, 300), (300, 60)):
+        if seconds_until > threshold:
+            return min(interval, max(5, ceil(seconds_until - threshold)))
+    interval = 30 if realtime else 60
+    return min(interval, max(5, ceil(seconds_until)))
 
 
 class Coordinator(DataUpdateCoordinator):
@@ -52,11 +62,13 @@ class Coordinator(DataUpdateCoordinator):
         try:
             calls = await self.client.calls(cfg["stop"], lines)
         except EnturError as err:
+            self.update_interval = timedelta(seconds=max(60, self.client.retry_at - monotonic()))
             await self.record(datetime.now(UTC))
             raise UpdateFailed(f"Entur: {err}") from err
         now = datetime.now(UTC)
         upcoming = upcoming_calls(calls, cfg["connections"], now)
         if not upcoming:
+            self.update_interval = timedelta(minutes=15)
             await self.record(now)
             return {"message": f"Ingen kommende avganger funnet ved {stop_name}.",
                     "points": self.points, "updated": int(now.timestamp())}
@@ -75,6 +87,7 @@ class Coordinator(DataUpdateCoordinator):
         trip = f"{call['date']}:{call['serviceJourney']['id']}:{call['stopPositionInPattern']}"
         aimed = call["aimedArrivalTime"]
         arrival = call["expectedArrivalTime"]
+        arrival_at = timestamp(arrival)
         delay = delay_minutes(arrival, aimed) if call["realtime"] else None
         await self.record(now, trip, delay)
         samples = []
@@ -90,6 +103,17 @@ class Coordinator(DataUpdateCoordinator):
         except EnturError as err:
             _LOGGER.debug("Entur could not retrieve earlier stops: %s", err)
             previous = None
+
+        try:
+            position = await self.client.position(call)
+        except EnturError as err:
+            _LOGGER.debug("Entur could not retrieve vehicle position: %s", err)
+            position = None
+        seconds_until = (arrival_at - datetime.now(UTC)).total_seconds()
+        self.update_interval = timedelta(seconds=max(
+            refresh_interval(seconds_until, call["realtime"]),
+            self.client.retry_at - monotonic(),
+        ))
 
         remaining, estimated = stops_remaining(previous, now)
         next_stop = None
@@ -107,27 +131,26 @@ class Coordinator(DataUpdateCoordinator):
             default=None,
         )
         label = f"{mode} {number}" + (f" mot {destination}" if destination else "")
-        clock = timestamp(arrival).astimezone(OSLO).strftime("%H.%M")
-        minutes = max(0, ceil((timestamp(arrival) - now).total_seconds() / 60))
-        until = f"{minutes} minutt" + ("" if minutes == 1 else "er")
+        local_arrival = arrival_at.astimezone(OSLO)
+        day = local_arrival.strftime(" %d.%m.") if local_arrival.date() != now.astimezone(OSLO).date() else ""
+        minutes = max(0, ceil((arrival_at - now).total_seconds() / 60))
+        message = f"{label}{day} kl. {local_arrival:%H:%M}"
         if delay is None:
-            message = (f"{label} skal etter rutetabellen komme til {stop_name} "
-                       f"klokka {clock}. Sanntidsinformasjon mangler.")
+            message += " · rutetid"
+        elif delay:
+            amount = f"{abs(delay):g}".replace(".", ",")
+            status = "forsinket" if delay > 0 else "tidlig"
+            message += f" · {amount} min {status}"
         else:
-            message = (f"{label} er ventet ved {stop_name} "
-                       f"om {until}, klokka {clock}.")
-            if delay:
-                amount = f"{abs(delay):g}".replace(".", ",")
-                unit = "minutt" if abs(delay) == 1 else "minutter"
-                status = "forsinket" if delay > 0 else "foran rutetiden"
-                message += f" Den er {amount} {unit} {status}."
-            if trend and abs(trend) >= 1:
-                amount = f"{abs(trend):g}".replace(".", ",")
-                unit = "minutt" if abs(trend) == 1 else "minutter"
-                change = "har tatt inn" if trend < 0 else "har tapt"
-                message += f" Den {change} {amount} {unit}."
+            message += " · i rute"
+        if position:
+            reported_at, latitude, longitude = position
+            map_url = f"https://www.google.com/maps/search/?api=1&query={latitude},{longitude}"
+        else:
+            reported_at = map_url = None
         return {
-            "trip": trip, "arrival": timestamp(arrival),
+            "trip": trip, "arrival": arrival_at,
+            "position_reported": reported_at, "vehicle_map": map_url,
             "departure": timestamp(following["expectedArrivalTime"]) if following else None,
             "following": following, "delay": delay,
             "next_window_calls": calls_in_window(

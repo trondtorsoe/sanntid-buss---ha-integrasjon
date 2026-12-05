@@ -84,6 +84,18 @@ class EnturSanntidCard extends HTMLElement {
       : attrs.statusmelding;
     element("div", status ?? "Venter på en oppdatering fra Entur.", card);
     if (state.state !== "unavailable") {
+      if (attrs.kartlenke) {
+        const link = element("a", "Vis kjøretøy på kart", card);
+        link.href = attrs.kartlenke;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        if (attrs.posisjon_rapportert) {
+          const time = new Intl.DateTimeFormat("nb-NO", {
+            dateStyle: "short", timeStyle: "medium", timeZone: "Europe/Oslo",
+          }).format(new Date(attrs.posisjon_rapportert));
+          element("div", `Posisjon rapportert ${time}`, card);
+        }
+      }
       if (attrs.stopp_igjen != null) {
         const estimate = attrs.stopp_igjen_anslag ? " (anslag)" : "";
         const stop = attrs.kjoretoy_neste_stopp;

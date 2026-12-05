@@ -8,7 +8,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
 from .api import Entur
-from .const import DOMAIN
+from .const import DOMAIN, VERSION
 from .coordinator import Coordinator
 
 PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
@@ -25,7 +25,7 @@ async def async_setup(hass, config):
     await hass.http.async_register_static_paths([
         StaticPathConfig(url, str(Path(__file__).with_name("card.js")), False),
     ])
-    add_extra_js_url(hass, f"{url}?v=0.1.14")
+    add_extra_js_url(hass, f"{url}?v={VERSION}")
     return True
 
 
