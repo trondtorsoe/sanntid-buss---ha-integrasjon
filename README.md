@@ -10,10 +10,9 @@ Følg neste buss eller tog ved valgte stopp i Norge. Opprett flere oppføringer 
 2. Lim inn [repoets GitHub-lenke](https://github.com/trondtorsoe/sanntid-buss---ha-integrasjon), velg integrasjon, og installer **Entur sanntid**. Koble til GitHub hvis Markedsplassen ber om det.
 3. Start Home Assistant på nytt og åpne **Innstillinger → Enheter og tjenester → Legg til integrasjon → Entur sanntid**.
 4. Søk for eksempel etter **Hallset, Trondheim** og velg **buss 3 mot Lohove**, eller søk etter **Bergen stasjon** og velg **tog L4 mot Arna**. Gi oppføringen et navn. Du kan legge til flere forbindelser i samme oppføring eller opprette flere oppføringer.
-5. Velg en tekst-til-tale-enhet og en mediespiller hvis du vil ha knappen **Les opp status**. Velg en norsk stemme i tekst-til-tale-integrasjonen.
-6. For å endre valgene, åpne menyen for oppføringen under **Enheter og tjenester** og velg **Konfigurer på nytt**.
+5. For å endre valgene, åpne menyen for oppføringen under **Enheter og tjenester** og velg **Konfigurer på nytt**.
 
-Etter linjevalget kan du skrive **Vis retning som** for hver forbindelse. Tomt felt bruker destinasjonen fra Entur.
+Etter linjevalget kan du skrive **Destinasjonstekst** for hver forbindelse. Tomt felt bruker destinasjonen fra Entur.
 
 ## Dashbord og varsler
 
@@ -21,7 +20,7 @@ Legg til kortet **Entur sanntid** på dashbordet og velg oppføringens **Forsink
 
 **Neste ankomst** viser når førstkommende buss eller tog er ventet ved stoppet. **Neste avgang** viser når neste buss eller tog i utvalget med et senere klokkeminutt er ventet ved samme stopp. Avganger i samme minutt regnes som samme tidsluke. **Statusmelding_next** viser linje, retning og klokkeslett innenfor tidsvinduet du velger i oppsettet (15 minutter som standard). Samtidige avganger vises separat. Hvis vinduet er tomt, vises førstkommende avgang. Dashbordkortet og sensorattributtet `avganger` viser hele lista. Begge kan brukes direkte i tidsutløsere. **Stopp igjen** teller stoppene etter siste registrerte passering, inkludert ditt stopp. Én betyr at ditt stopp er det neste. Verdien er ukjent til Entur har registrert en passering. **Forsinkelse** og **Forsinkelse - endring** måles i minutter. Endringen sammenligner dagens anslag med det tidligste lagrede sanntidsanslaget de siste 15 minuttene for samme avgang. En negativ endring betyr at kjøretøyet tar inn forsinkelse. Samme forbindelse kan ha ulike avgangs-ID-er gjennom dagen.
 
-Bruk **Statusmelding** som tekst på dashbordet eller i en automasjon. For å lese opp meldingen, la automasjonen utføre handlingen **Knapp: Trykk** på **Les opp status**. Eksempel på en regel i automasjonseditoren er å utløse når **Forsinkelse - endring** går under `-2` og kreve at **Forsinkelse** har attributtet `minutter_til_ankomst` under `5`. Hvis du vil begrense ordlyden til én opplesing per avgang, kan automasjonen lagre og sammenligne attributtet `avgang_id` med en teksthjelper. Du kan også bruke knappen manuelt.
+Bruk **Statusmelding** som tekst på dashbordet eller i en automasjon. Hvis **Les opp status** allerede er satt opp, kan automasjonen utføre handlingen **Knapp: Trykk** på **Les opp status**. Eksempel på en regel i automasjonseditoren er å utløse når **Forsinkelse - endring** går under `-2` og kreve at **Forsinkelse** har attributtet `minutter_til_ankomst` under `5`. Hvis du vil begrense ordlyden til én opplesing per avgang, kan automasjonen lagre og sammenligne attributtet `avgang_id` med en teksthjelper. Du kan også bruke knappen manuelt.
 
 **Hentet fra Entur** er tidspunktet Home Assistant mottok avgangene. **Siste passering fra Entur** er den siste faktiske ankomsten eller avgangen Entur har rapportert ved et tidligere stopp for kjøretøyet.
 

@@ -16,20 +16,18 @@
       },
       "connections": {
         "title": "Velg linjer og retning",
-        "description": "Velg én eller flere forbindelser. For en opplesingsknapp, velg både stemme og mediespiller.",
+        "description": "Velg én eller flere forbindelser.",
         "data": {
           "window_minutes": "Tidsvindu i minutter",
           "connections": "Linjer og retninger",
-          "name": "Navn på oppføringen",
-          "tts": "Tekst til tale",
-          "player": "Mediespiller"
+          "name": "Navn på oppføringen"
         }
       },
       "display_direction": {
-        "title": "Vis retning som",
+        "title": "Destinasjonstekst",
         "description": "{connection}. Skriv retningen du vil se i statusmeldingen. La feltet stå tomt for å bruke destinasjonen fra Entur.",
         "data": {
-          "direction": "Vis retning som"
+          "direction": "Destinasjonstekst"
         }
       }
     },
@@ -37,7 +35,6 @@
       "cannot_connect": "Fikk ikke svar fra Entur. Prøv igjen om litt.",
       "no_stops": "Ingen stopp funnet. Prøv å legge til kommunen.",
       "no_connections": "Velg minst én forbindelse. Hvis ingen vises, prøv et annet stoppested.",
-      "speech_pair": "Velg både tekst til tale og mediespiller, eller la begge stå tomme.",
       "duplicate": "Det finnes allerede en oppføring med samme stopp og forbindelser."
     },
     "abort": {

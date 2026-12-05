@@ -16,20 +16,18 @@
       },
       "connections": {
         "title": "Select lines and destinations",
-        "description": "Choose one or more connections. For a speak button, select both a voice and a media player.",
+        "description": "Choose one or more connections.",
         "data": {
           "window_minutes": "Time window in minutes",
           "connections": "Lines and destinations",
-          "name": "Name of this entry",
-          "tts": "Text to speech",
-          "player": "Media player"
+          "name": "Name of this entry"
         }
       },
       "display_direction": {
-        "title": "Display direction as",
+        "title": "Destination text",
         "description": "{connection}. Enter the direction to show in the status message. Leave blank to use the destination from Entur.",
         "data": {
-          "direction": "Display direction as"
+          "direction": "Destination text"
         }
       }
     },
@@ -37,7 +35,6 @@
       "cannot_connect": "Entur did not respond. Try again shortly.",
       "no_stops": "No stops found. Try adding the municipality.",
       "no_connections": "Select at least one connection. If none appear, try another stop.",
-      "speech_pair": "Select both a text-to-speech entity and a media player, or leave both empty.",
       "duplicate": "An entry with the same stop and connections already exists."
     },
     "abort": {

@@ -4,7 +4,7 @@ import json
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.selector import (
-    EntitySelector, EntitySelectorConfig, SelectOptionDict,
+    SelectOptionDict,
     SelectSelector, SelectSelectorConfig, SelectSelectorMode,
 )
 
@@ -21,7 +21,7 @@ def select(options, multiple=False):
 
 
 class EnturConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Select a stop, connections and optional speech targets."""
+    """Select a stop, connections and display destinations."""
 
     VERSION = 1
 
@@ -77,12 +77,8 @@ class EnturConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         old = self._get_reconfigure_entry().data if reconfigure else {}
         if user_input:
             keys = sorted(set(user_input["connections"]))
-            tts = user_input.get("tts")
-            player = user_input.get("player")
             if not keys:
                 errors["base"] = "no_connections"
-            elif bool(tts) != bool(player):
-                errors["base"] = "speech_pair"
             else:
                 stop_name = self.stops[self.stop_id]
                 title = user_input.get("name", "").strip() or stop_name
@@ -95,7 +91,7 @@ class EnturConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     data = {
                         "stop": self.stop_id, "stop_name": stop_name,
                         "connections": [json.loads(key) for key in keys],
-                        "tts": tts, "player": player,
+                        **{key: old[key] for key in ("tts", "player") if key in old},
                         "window_minutes": user_input.get("window_minutes", DEFAULT_WINDOW_MINUTES),
                     }
                     self.pending_entry = (title, uid, data)
@@ -116,12 +112,11 @@ class EnturConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 "window_minutes", old.get("window_minutes", DEFAULT_WINDOW_MINUTES)
             )): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
             vol.Optional("name"): str,
-            vol.Optional("tts"): EntitySelector(EntitySelectorConfig(domain="tts")),
-            vol.Optional("player"): EntitySelector(EntitySelectorConfig(domain="media_player")),
+
+
         }
         suggested = user_input or {
             "name": self._get_reconfigure_entry().title if reconfigure else "",
-            "tts": old.get("tts"), "player": old.get("player"),
         }
         return self.async_show_form(step_id="connections", errors=errors,
             data_schema=self.add_suggested_values_to_schema(
