@@ -119,8 +119,8 @@ class Entur:
             "id": call["serviceJourney"]["id"], "date": call["date"],
         })
         trip = result.get("serviceJourney")
-        if not trip:
-            return []
+        if not trip or not trip["estimatedCalls"]:
+            return None
         pos = call["stopPositionInPattern"]
         return [previous_stop(row) for row in sorted(
             trip["estimatedCalls"], key=lambda row: row["stopPositionInPattern"]
@@ -175,12 +175,16 @@ def upcoming_calls(calls, connections, now=None):
 
 
 def stops_remaining(previous, now):
-    """Count from the last confirmed stop, including the selected stop."""
-    if previous is not None:
-        for remaining, stop in enumerate(reversed(previous), start=1):
-            if (passed := stop["passed_at"]) and timestamp(passed) <= now:
-                return remaining
-    return None
+    """Return a count including the selected stop, and whether it is estimated."""
+    if previous is None:
+        return None, None
+    for remaining, stop in enumerate(reversed(previous), start=1):
+        if (passed := stop["passed_at"]) and timestamp(passed) <= now:
+            return remaining, False
+    for remaining, stop in enumerate(reversed(previous), start=1):
+        if timestamp(stop["time"]) <= now:
+            return remaining, True
+    return len(previous) + 1, True
 
 
 def calls_in_window(upcoming, now, minutes):

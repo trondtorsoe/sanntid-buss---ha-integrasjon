@@ -85,7 +85,8 @@ class EnturSanntidCard extends HTMLElement {
     element("div", status ?? "Venter på en oppdatering fra Entur.", card);
     if (state.state !== "unavailable") {
       if (attrs.stopp_igjen != null) {
-        element("div", `${attrs.stopp_igjen} stopp igjen for førstkommende`, card);
+        const estimate = attrs.stopp_igjen_anslag ? " (anslag)" : "";
+        element("div", `${attrs.stopp_igjen} stopp igjen for førstkommende${estimate}`, card);
       }
       if (attrs.avganger?.length) {
         element("div", "Kommende avganger", card);

@@ -91,6 +91,7 @@ class Coordinator(DataUpdateCoordinator):
             _LOGGER.debug("Entur could not retrieve earlier stops: %s", err)
             previous = None
 
+        remaining, estimated = stops_remaining(previous, now)
         line = call["serviceJourney"]["line"]
         number = line["publicCode"] or line["name"]
         mode = "Tog" if line["transportMode"] == "rail" else "Buss"
@@ -130,7 +131,7 @@ class Coordinator(DataUpdateCoordinator):
             "window_calls": calls_in_window(
                 upcoming, now, cfg.get("window_minutes", DEFAULT_WINDOW_MINUTES)
             ),
-            "stops_remaining": stops_remaining(previous, now),
+            "stops_remaining": remaining, "stops_estimated": estimated,
             "entur_passage": last_passage,
             "message": message, "trend": trend, "previous": previous,
             "realtime": call["realtime"], "points": self.points, "minutes": minutes,

@@ -71,6 +71,7 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
                 "tidligere_stopp": data.get("previous"),
                 "statusmelding": data["message"],
                 "stopp_igjen": data.get("stops_remaining"),
+                "stopp_igjen_anslag": data.get("stops_estimated"),
                 "ankomst_etter": data["departure"].isoformat() if data.get("departure") else None,
                 "avgangen_etter": self.following_attributes(data),
                 **self.window_attributes(data),
@@ -81,6 +82,8 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
             return {**(rows[0] if rows else {}), **attributes}
         if self.key == "departure":
             return self.following_attributes(data)
+        if self.key == "stops_remaining":
+            return {"avgang_id": data.get("trip"), "anslag": data.get("stops_estimated")}
         if self.key == "message":
             return {"melding": data["message"], "avgang_id": data.get("trip")}
         return {"avgang_id": data.get("trip")}
