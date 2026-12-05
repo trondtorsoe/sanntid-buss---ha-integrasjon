@@ -3,7 +3,7 @@
     "step": {
       "search": {
         "title": "Søk etter stoppested",
-        "description": "Søk på holdeplass, stasjon eller sted, for eksempel Åslyveien, Drammen.",
+        "description": "Søk på holdeplass, stasjon eller sted, for eksempel Hallset, Trondheim.",
         "data": {"search": "Stoppested eller stasjon"}
       },
       "stop": {

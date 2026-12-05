@@ -9,7 +9,7 @@ Følg neste buss eller tog ved valgte stopp i Norge. Opprett flere oppføringer 
 1. I Home Assistant 2026.11 eller nyere, åpne **Innstillinger → Markedsplass → Legg til fra lenke**.
 2. Lim inn [repoets GitHub-lenke](https://github.com/trondtorsoe/sanntid-buss---ha-integrasjon), velg integrasjon, og installer **Entur sanntid**. Koble til GitHub hvis Markedsplassen ber om det.
 3. Start Home Assistant på nytt og åpne **Innstillinger → Enheter og tjenester → Legg til integrasjon → Entur sanntid**.
-4. Søk for eksempel etter **Åslyveien, Drammen**, velg stoppet og deretter **Buss 56 → Strømsø torg**. Gi oppføringen et navn. Du kan legge til flere forbindelser i samme oppføring eller opprette flere oppføringer.
+4. Søk for eksempel etter **Hallset, Trondheim** og velg **buss 3 mot Lohove**, eller søk etter **Bergen stasjon** og velg **tog L4 mot Arna**. Gi oppføringen et navn. Du kan legge til flere forbindelser i samme oppføring eller opprette flere oppføringer.
 5. Velg en tekst-til-tale-enhet og en mediespiller hvis du vil ha knappen **Les opp status**. Velg en norsk stemme i tekst-til-tale-integrasjonen.
 6. For å endre valgene, åpne menyen for oppføringen under **Enheter og tjenester** og velg **Konfigurer på nytt**.
 
