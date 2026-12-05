@@ -82,7 +82,7 @@ class EnturSanntidCard extends HTMLElement {
     const status = state.state === "unavailable"
       ? "Entur er utilgjengelig akkurat nå."
       : attrs.statusmelding;
-    element("div", status ?? "Venter på en oppdatering fra Entur.", card);
+    element("div", status ?? "Venter på en oppdatering fra Entur.", card).style.whiteSpace = "pre-line";
     if (state.state !== "unavailable") {
       if (attrs.kartlenke) {
         const link = element("a", "Vis kjøretøy på kart", card);

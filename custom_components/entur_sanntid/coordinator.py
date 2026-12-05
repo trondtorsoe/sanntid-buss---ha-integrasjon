@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import EnturError, calls_in_window, delay_minutes, display_direction, stops_remaining, timestamp, upcoming_calls
+from .api import EnturError, calls_in_window, delay_minutes, display_direction, group_first_arrivals, stops_remaining, timestamp, upcoming_calls
 from .const import DEFAULT_WINDOW_MINUTES, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -74,16 +74,10 @@ class Coordinator(DataUpdateCoordinator):
                     "points": self.points, "updated": int(now.timestamp())}
 
         call = upcoming[0]
-        # Departures in the same displayed minute share the first time slot.
-        first_minute = timestamp(call["expectedArrivalTime"]).astimezone(UTC).replace(
-            second=0, microsecond=0
-        )
-        next_minute = first_minute + timedelta(minutes=1)
-        following = next(
-            (candidate for candidate in upcoming[1:]
-             if timestamp(candidate["expectedArrivalTime"]) >= next_minute),
-            None,
-        )
+        first_group, later = group_first_arrivals(upcoming)
+        following = later[0] if later else None
+        window = cfg.get("window_minutes", DEFAULT_WINDOW_MINUTES)
+        visible = calls_in_window(upcoming, now, window)
         trip = f"{call['date']}:{call['serviceJourney']['id']}:{call['stopPositionInPattern']}"
         aimed = call["aimedArrivalTime"]
         arrival = call["expectedArrivalTime"]
@@ -123,26 +117,19 @@ class Coordinator(DataUpdateCoordinator):
             next_stop = previous[1 - remaining]["name"]
         line = call["serviceJourney"]["line"]
         number = line["publicCode"] or line["name"]
-        mode = "Tog" if line["transportMode"] == "rail" else "Buss"
         destination = display_direction(call, cfg)
         last_passage = max(
             (passed for stop in previous or []
              if (raw := stop["passed_at"]) and (passed := timestamp(raw)) <= now),
             default=None,
         )
-        label = f"{mode} {number}" + (f" mot {destination}" if destination else "")
-        local_arrival = arrival_at.astimezone(OSLO)
-        day = local_arrival.strftime(" %d.%m.") if local_arrival.date() != now.astimezone(OSLO).date() else ""
         minutes = max(0, ceil((arrival_at - now).total_seconds() / 60))
-        message = f"{label}{day} kl. {local_arrival:%H:%M}"
-        if delay is None:
-            message += " · rutetid"
-        elif delay:
-            amount = f"{abs(delay):g}".replace(".", ",")
-            status = "forsinket" if delay > 0 else "tidlig"
-            message += f" · {amount} min {status}"
-        else:
-            message += " · i rute"
+        message = "\n".join(
+            departure_message(member, cfg, now)
+            for member in sorted(first_group, key=lambda row: (
+                timestamp(row["aimedArrivalTime"]), row["serviceJourney"]["id"]
+            ))
+        )
         if position:
             reported_at, latitude, longitude = position
             map_url = f"https://www.google.com/maps/search/?api=1&query={latitude},{longitude}"
@@ -153,12 +140,8 @@ class Coordinator(DataUpdateCoordinator):
             "position_reported": reported_at, "vehicle_map": map_url,
             "departure": timestamp(following["expectedArrivalTime"]) if following else None,
             "following": following, "delay": delay,
-            "next_window_calls": calls_in_window(
-                upcoming[1:], now, cfg.get("window_minutes", DEFAULT_WINDOW_MINUTES)
-            ),
-            "window_calls": calls_in_window(
-                upcoming, now, cfg.get("window_minutes", DEFAULT_WINDOW_MINUTES)
-            ),
+            "next_window_calls": calls_in_window(later, now, window),
+            "window_calls": upcoming[:max(len(first_group), len(visible))],
             "stops_remaining": remaining, "stops_estimated": estimated,
             "vehicle_next_stop": next_stop,
             "entur_passage": last_passage,
@@ -166,3 +149,25 @@ class Coordinator(DataUpdateCoordinator):
             "realtime": call["realtime"], "points": self.points, "minutes": minutes,
             "updated": int(now.timestamp()), "line": number, "destination": destination,
         }
+
+
+def departure_message(call, config, now):
+    line = call["serviceJourney"]["line"]
+    number = line["publicCode"] or line["name"]
+    mode = "Tog" if line["transportMode"] == "rail" else "Buss"
+    destination = display_direction(call, config)
+    arrival_at = timestamp(call["expectedArrivalTime"])
+    delay = delay_minutes(call["expectedArrivalTime"], call["aimedArrivalTime"]) if call["realtime"] else None
+    label = f"{mode} {number}" + (f" mot {destination}" if destination else "")
+    local_arrival = arrival_at.astimezone(OSLO)
+    day = local_arrival.strftime(" %d.%m.") if local_arrival.date() != now.astimezone(OSLO).date() else ""
+    message = f"{label}{day} kl. {local_arrival:%H:%M}"
+    if delay is None:
+        message += " · rutetid"
+    elif delay:
+        amount = f"{abs(delay):g}".replace(".", ",")
+        status = "forsinket" if delay > 0 else "tidlig"
+        message += f" · {amount} min {status}"
+    else:
+        message += " · i rute"
+    return message

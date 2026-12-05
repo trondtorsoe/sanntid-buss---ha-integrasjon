@@ -224,3 +224,13 @@ def calls_in_window(upcoming, now, minutes):
 def display_direction(call, config):
     key = json.dumps(connection(call))
     return config.get("display_directions", {}).get(key) or (call["destinationDisplay"] or {}).get("frontText")
+
+
+def group_first_arrivals(upcoming):
+    """Split sorted calls at 100 seconds from the first arrival."""
+    cutoff = timestamp(upcoming[0]["expectedArrivalTime"]) + timedelta(seconds=100)
+    split = next(
+        (i for i, call in enumerate(upcoming) if timestamp(call["expectedArrivalTime"]) >= cutoff),
+        len(upcoming),
+    )
+    return upcoming[:split], upcoming[split:]
