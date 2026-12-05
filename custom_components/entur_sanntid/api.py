@@ -1,5 +1,6 @@
 """Entur Journey Planner and stop search."""
 import asyncio
+import json
 from datetime import UTC, datetime, timedelta
 from time import monotonic
 
@@ -187,3 +188,8 @@ def calls_in_window(upcoming, now, minutes):
     cutoff = now + timedelta(minutes=minutes)
     return [call for call in upcoming
             if timestamp(call["expectedArrivalTime"]) <= cutoff] or upcoming[:1]
+
+
+def display_direction(call, config):
+    key = json.dumps(connection(call))
+    return config.get("display_directions", {}).get(key) or (call["destinationDisplay"] or {}).get("frontText")

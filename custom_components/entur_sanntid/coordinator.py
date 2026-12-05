@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import EnturError, calls_in_window, delay_minutes, stops_remaining, timestamp, upcoming_calls
+from .api import EnturError, calls_in_window, delay_minutes, display_direction, stops_remaining, timestamp, upcoming_calls
 from .const import DEFAULT_WINDOW_MINUTES, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -93,7 +93,12 @@ class Coordinator(DataUpdateCoordinator):
         line = call["serviceJourney"]["line"]
         number = line["publicCode"] or line["name"]
         mode = "Tog" if line["transportMode"] == "rail" else "Buss"
-        destination = (call["destinationDisplay"] or {}).get("frontText")
+        destination = display_direction(call, cfg)
+        last_passage = max(
+            (passed for stop in previous or []
+             if (raw := stop["passed_at"]) and (passed := timestamp(raw)) <= now),
+            default=None,
+        )
         label = f"{mode} {number}" + (f" mot {destination}" if destination else "")
         clock = timestamp(arrival).astimezone(OSLO).strftime("%H.%M")
         minutes = max(0, ceil((timestamp(arrival) - now).total_seconds() / 60))
@@ -122,6 +127,7 @@ class Coordinator(DataUpdateCoordinator):
                 upcoming, now, cfg.get("window_minutes", DEFAULT_WINDOW_MINUTES)
             ),
             "stops_remaining": stops_remaining(previous, now),
+            "entur_passage": last_passage,
             "message": message, "trend": trend, "previous": previous,
             "realtime": call["realtime"], "points": self.points, "minutes": minutes,
             "updated": int(now.timestamp()), "line": number, "destination": destination,

@@ -4,11 +4,15 @@
       "search": {
         "title": "Søk etter stoppested",
         "description": "Søk på holdeplass, stasjon eller sted, for eksempel Hallset, Trondheim.",
-        "data": {"search": "Stoppested eller stasjon"}
+        "data": {
+          "search": "Stoppested eller stasjon"
+        }
       },
       "stop": {
         "title": "Velg stoppested",
-        "data": {"stop": "Stoppested"}
+        "data": {
+          "stop": "Stoppested"
+        }
       },
       "connections": {
         "title": "Velg linjer og retning",
@@ -19,6 +23,13 @@
           "name": "Navn på oppføringen",
           "tts": "Tekst til tale",
           "player": "Mediespiller"
+        }
+      },
+      "display_direction": {
+        "title": "Vis retning som",
+        "description": "{connection}. Skriv retningen du vil se i statusmeldingen. La feltet stå tomt for å bruke destinasjonen fra Entur.",
+        "data": {
+          "direction": "Vis retning som"
         }
       }
     },

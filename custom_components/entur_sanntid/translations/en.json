@@ -4,11 +4,15 @@
       "search": {
         "title": "Find a stop",
         "description": "Search by stop, station or place name, for example Hallset, Trondheim.",
-        "data": {"search": "Stop or station"}
+        "data": {
+          "search": "Stop or station"
+        }
       },
       "stop": {
         "title": "Select a stop",
-        "data": {"stop": "Stop"}
+        "data": {
+          "stop": "Stop"
+        }
       },
       "connections": {
         "title": "Select lines and destinations",
@@ -19,6 +23,13 @@
           "name": "Name of this entry",
           "tts": "Text to speech",
           "player": "Media player"
+        }
+      },
+      "display_direction": {
+        "title": "Display direction as",
+        "description": "{connection}. Enter the direction to show in the status message. Leave blank to use the destination from Entur.",
+        "data": {
+          "direction": "Display direction as"
         }
       }
     },

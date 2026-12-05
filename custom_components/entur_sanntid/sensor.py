@@ -1,10 +1,11 @@
 """Arrival, departure, delay and speech text entities."""
-from datetime import datetime
+from datetime import UTC, datetime
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import UnitOfTime
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .api import display_direction
 from .const import DEFAULT_WINDOW_MINUTES, DOMAIN
 from .coordinator import OSLO
 
@@ -14,11 +15,13 @@ async def async_setup_entry(hass, entry, async_add_entities):
                         for key, name, device_class, unit in (
         ("arrival", "Neste ankomst", SensorDeviceClass.TIMESTAMP, None),
         ("departure", "Neste avgang", SensorDeviceClass.TIMESTAMP, None),
-        ("departure_clock", "De neste avgangene", None, None),
+        ("departure_clock", "Statusmelding_next", None, None),
         ("delay", "Forsinkelse", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
-        ("trend", "Endring i forsinkelse", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
+        ("trend", "Forsinkelse - endring", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
         ("message", "Statusmelding", None, None),
         ("stops_remaining", "Stopp igjen", None, "stopp"),
+        ("entur_fetched", "Hentet fra Entur", SensorDeviceClass.TIMESTAMP, None),
+        ("entur_passage", "Siste passering fra Entur", SensorDeviceClass.TIMESTAMP, None),
     )])
 
 
@@ -42,6 +45,8 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def native_value(self):
+        if self.key == "entur_fetched":
+            return datetime.fromtimestamp(self.coordinator.data["updated"], UTC)
         if self.key == "departure_clock":
             rows = self.window_departures(self.coordinator.data)
             if not rows:
@@ -78,20 +83,18 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
             return {"melding": data["message"], "avgang_id": data.get("trip")}
         return {"avgang_id": data.get("trip")}
 
-    @staticmethod
-    def following_attributes(data):
+    def following_attributes(self, data):
         if (call := data.get("following")) is None:
             return {}
-        return EnturSensor.departure_attributes(call)
+        return self.departure_attributes(call)
 
-    @staticmethod
-    def departure_attributes(call):
+    def departure_attributes(self, call):
         journey = call["serviceJourney"]
         line = journey["line"]
         return {
             "avgang_id": f"{call['date']}:{journey['id']}:{call['stopPositionInPattern']}",
             "linje": line["publicCode"] or line["name"],
-            "retning": (call["destinationDisplay"] or {}).get("frontText"),
+            "retning": display_direction(call, self.coordinator.config),
             "sanntid": call["realtime"],
             "ankomst": call["expectedArrivalTime"],
         }
@@ -105,12 +108,11 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
             "avganger": self.window_departures(data),
         }
 
-    @classmethod
-    def window_departures(cls, data):
+    def window_departures(self, data):
         today = datetime.now(OSLO).date()
         rows = []
         for call in data.get("window_calls", []):
-            info = cls.departure_attributes(call)
+            info = self.departure_attributes(call)
             departure = datetime.fromisoformat(info["ankomst"]).astimezone(OSLO)
             line = call["serviceJourney"]["line"]
             mode = "Tog" if line["transportMode"] == "rail" else "Buss"
