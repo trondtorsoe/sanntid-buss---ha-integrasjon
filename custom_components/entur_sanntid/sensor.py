@@ -48,7 +48,7 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
         if self.key == "entur_fetched":
             return datetime.fromtimestamp(self.coordinator.data["updated"], UTC)
         if self.key == "departure_clock":
-            rows = self.window_departures(self.coordinator.data)
+            rows = self.window_departures(self.coordinator.data, "next_window_calls")
             if not rows:
                 return None
             message = " · ".join(row["melding"] for row in rows)
@@ -76,7 +76,9 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
                 **self.window_attributes(data),
             }
         if self.key == "departure_clock":
-            return {**self.following_attributes(data), **self.window_attributes(data)}
+            attributes = self.window_attributes(data, "next_window_calls")
+            rows = attributes["avganger"]
+            return {**(rows[0] if rows else {}), **attributes}
         if self.key == "departure":
             return self.following_attributes(data)
         if self.key == "message":
@@ -100,18 +102,18 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
         }
 
 
-    def window_attributes(self, data):
+    def window_attributes(self, data, key="window_calls"):
         return {
             "tidsvindu_minutter": self.coordinator.config.get(
                 "window_minutes", DEFAULT_WINDOW_MINUTES
             ),
-            "avganger": self.window_departures(data),
+            "avganger": self.window_departures(data, key),
         }
 
-    def window_departures(self, data):
+    def window_departures(self, data, key):
         today = datetime.now(OSLO).date()
         rows = []
-        for call in data.get("window_calls", []):
+        for call in data.get(key, []):
             info = self.departure_attributes(call)
             departure = datetime.fromisoformat(info["ankomst"]).astimezone(OSLO)
             line = call["serviceJourney"]["line"]

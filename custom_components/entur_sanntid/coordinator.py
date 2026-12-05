@@ -123,6 +123,9 @@ class Coordinator(DataUpdateCoordinator):
             "trip": trip, "arrival": timestamp(arrival),
             "departure": timestamp(following["expectedArrivalTime"]) if following else None,
             "following": following, "delay": delay,
+            "next_window_calls": calls_in_window(
+                upcoming[1:], now, cfg.get("window_minutes", DEFAULT_WINDOW_MINUTES)
+            ),
             "window_calls": calls_in_window(
                 upcoming, now, cfg.get("window_minutes", DEFAULT_WINDOW_MINUTES)
             ),
