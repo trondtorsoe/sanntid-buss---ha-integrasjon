@@ -20,6 +20,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         ("trend", "Forsinkelse - endring", SensorDeviceClass.DURATION, UnitOfTime.MINUTES),
         ("message", "Statusmelding", None, None),
         ("stops_remaining", "Stopp igjen", None, "stopp"),
+        ("vehicle_next_stop", "Neste stopp for kjøretøyet", None, None),
         ("entur_fetched", "Hentet fra Entur", SensorDeviceClass.TIMESTAMP, None),
         ("entur_passage", "Siste passering fra Entur", SensorDeviceClass.TIMESTAMP, None),
     )])
@@ -72,6 +73,7 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
                 "statusmelding": data["message"],
                 "stopp_igjen": data.get("stops_remaining"),
                 "stopp_igjen_anslag": data.get("stops_estimated"),
+                "kjoretoy_neste_stopp": data.get("vehicle_next_stop"),
                 "ankomst_etter": data["departure"].isoformat() if data.get("departure") else None,
                 "avgangen_etter": self.following_attributes(data),
                 **self.window_attributes(data),
@@ -82,7 +84,7 @@ class EnturSensor(CoordinatorEntity, SensorEntity):
             return {**(rows[0] if rows else {}), **attributes}
         if self.key == "departure":
             return self.following_attributes(data)
-        if self.key == "stops_remaining":
+        if self.key in ("stops_remaining", "vehicle_next_stop"):
             return {"avgang_id": data.get("trip"), "anslag": data.get("stops_estimated")}
         if self.key == "message":
             return {"melding": data["message"], "avgang_id": data.get("trip")}

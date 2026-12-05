@@ -86,7 +86,9 @@ class EnturSanntidCard extends HTMLElement {
     if (state.state !== "unavailable") {
       if (attrs.stopp_igjen != null) {
         const estimate = attrs.stopp_igjen_anslag ? " (anslag)" : "";
-        element("div", `${attrs.stopp_igjen} stopp igjen for førstkommende${estimate}`, card);
+        const stop = attrs.kjoretoy_neste_stopp;
+        const nextStop = stop ? `Neste stopp: ${stop} · ` : "";
+        element("div", `${nextStop}${attrs.stopp_igjen} stopp igjen${estimate}`, card);
       }
       if (attrs.avganger?.length) {
         element("div", "Kommende avganger", card);

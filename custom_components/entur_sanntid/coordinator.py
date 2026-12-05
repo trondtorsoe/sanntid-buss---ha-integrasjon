@@ -92,6 +92,11 @@ class Coordinator(DataUpdateCoordinator):
             previous = None
 
         remaining, estimated = stops_remaining(previous, now)
+        next_stop = None
+        if remaining == 1:
+            next_stop = stop_name
+        elif remaining is not None:
+            next_stop = previous[1 - remaining]["name"]
         line = call["serviceJourney"]["line"]
         number = line["publicCode"] or line["name"]
         mode = "Tog" if line["transportMode"] == "rail" else "Buss"
@@ -132,6 +137,7 @@ class Coordinator(DataUpdateCoordinator):
                 upcoming, now, cfg.get("window_minutes", DEFAULT_WINDOW_MINUTES)
             ),
             "stops_remaining": remaining, "stops_estimated": estimated,
+            "vehicle_next_stop": next_stop,
             "entur_passage": last_passage,
             "message": message, "trend": trend, "previous": previous,
             "realtime": call["realtime"], "points": self.points, "minutes": minutes,
