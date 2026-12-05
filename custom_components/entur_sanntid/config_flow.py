@@ -10,7 +10,7 @@ from homeassistant.helpers.selector import (
 
 from . import get_client
 from .api import EnturError, connection
-from .const import DOMAIN
+from .const import DEFAULT_WINDOW_MINUTES, DOMAIN
 
 
 def select(options, multiple=False):
@@ -96,6 +96,7 @@ class EnturConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         "stop": self.stop_id, "stop_name": stop_name,
                         "connections": [json.loads(key) for key in keys],
                         "tts": tts, "player": player,
+                        "window_minutes": user_input.get("window_minutes", DEFAULT_WINDOW_MINUTES),
                     }
                     if reconfigure:
                         return self.async_update_reload_and_abort(
@@ -110,6 +111,9 @@ class EnturConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         schema = {
             vol.Required("connections", default=(user_input or {}).get("connections", old_keys)):
                 select(dict(sorted(self.connections.items(), key=lambda pair: pair[1])), multiple=True),
+            vol.Required("window_minutes", default=(user_input or {}).get(
+                "window_minutes", old.get("window_minutes", DEFAULT_WINDOW_MINUTES)
+            )): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
             vol.Optional("name"): str,
             vol.Optional("tts"): EntitySelector(EntitySelectorConfig(domain="tts")),
             vol.Optional("player"): EntitySelector(EntitySelectorConfig(domain="media_player")),

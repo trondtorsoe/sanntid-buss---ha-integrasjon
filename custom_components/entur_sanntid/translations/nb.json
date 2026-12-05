@@ -14,6 +14,7 @@
         "title": "Velg linjer og retning",
         "description": "Velg én eller flere forbindelser. For en opplesingsknapp, velg både stemme og mediespiller.",
         "data": {
+          "window_minutes": "Tidsvindu i minutter",
           "connections": "Linjer og retninger",
           "name": "Navn på oppføringen",
           "tts": "Tekst til tale",

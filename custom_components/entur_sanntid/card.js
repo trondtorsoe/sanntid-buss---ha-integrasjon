@@ -87,13 +87,10 @@ class EnturSanntidCard extends HTMLElement {
       if (attrs.stopp_igjen != null) {
         element("div", `${attrs.stopp_igjen} stopp igjen for førstkommende`, card);
       }
-      if (attrs.ankomst_etter) {
-        const next = new Intl.DateTimeFormat("nb-NO", {
-          weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo",
-        }).format(new Date(attrs.ankomst_etter));
-        const { linje, retning } = attrs.avgangen_etter ?? {};
-        const route = [linje, retning].filter(Boolean).join(" mot ");
-        element("div", `Avgangen etter: ${next}${route ? ` · ${route}` : ""}`, card);
+      if (attrs.avganger?.length) {
+        element("div", "Kommende avganger", card);
+        const departures = element("ul", undefined, card);
+        for (const trip of attrs.avganger) element("li", trip.melding, departures);
       }
     }
     this.draw(card, attrs, state.state === "unavailable");

@@ -14,6 +14,7 @@
         "title": "Select lines and destinations",
         "description": "Choose one or more connections. For a speak button, select both a voice and a media player.",
         "data": {
+          "window_minutes": "Time window in minutes",
           "connections": "Lines and destinations",
           "name": "Name of this entry",
           "tts": "Text to speech",

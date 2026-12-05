@@ -25,7 +25,7 @@ async def async_setup(hass, config):
     await hass.http.async_register_static_paths([
         StaticPathConfig(url, str(Path(__file__).with_name("card.js")), False),
     ])
-    add_extra_js_url(hass, f"{url}?v=0.1.4")
+    add_extra_js_url(hass, f"{url}?v=0.1.8")
     return True
 
 

@@ -16,11 +16,11 @@ FIELDS = """
 """
 QUERY = """
 query NextCalls($id: String!, $filters: [EstimatedCallFilterInput!]!,
-                $start: DateTime, $seconds: Int!) {
+                $start: DateTime, $seconds: Int!, $perLine: Int) {
   stopPlace(id: $id) {
     name
     estimatedCalls(startTime: $start, timeRange: $seconds, numberOfDepartures: 500,
-      numberOfDeparturesPerLineAndDestinationDisplay: 8, filters: $filters) {
+      numberOfDeparturesPerLineAndDestinationDisplay: $perLine, filters: $filters) {
       %s
     }
   }
@@ -105,6 +105,7 @@ class Entur:
             "filters": [{"select": [select]}],
             "start": start.isoformat() if start is not None else None,
             "seconds": seconds,
+            "perLine": None if lines else 8,
         })
         if result["stopPlace"] is None:
             raise EnturError("Unknown stop")
@@ -179,3 +180,10 @@ def stops_remaining(previous, now):
             if (passed := stop["passed_at"]) and timestamp(passed) <= now:
                 return remaining
     return None
+
+
+def calls_in_window(upcoming, now, minutes):
+    """Include every arrival in the window or the first one as a fallback."""
+    cutoff = now + timedelta(minutes=minutes)
+    return [call for call in upcoming
+            if timestamp(call["expectedArrivalTime"]) <= cutoff] or upcoming[:1]

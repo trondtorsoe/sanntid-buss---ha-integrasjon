@@ -7,8 +7,8 @@ from zoneinfo import ZoneInfo
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import EnturError, delay_minutes, stops_remaining, timestamp, upcoming_calls
-from .const import DOMAIN
+from .api import EnturError, calls_in_window, delay_minutes, stops_remaining, timestamp, upcoming_calls
+from .const import DEFAULT_WINDOW_MINUTES, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 OSLO = ZoneInfo("Europe/Oslo")
@@ -118,6 +118,9 @@ class Coordinator(DataUpdateCoordinator):
             "trip": trip, "arrival": timestamp(arrival),
             "departure": timestamp(following["expectedArrivalTime"]) if following else None,
             "following": following, "delay": delay,
+            "window_calls": calls_in_window(
+                upcoming, now, cfg.get("window_minutes", DEFAULT_WINDOW_MINUTES)
+            ),
             "stops_remaining": stops_remaining(previous, now),
             "message": message, "trend": trend, "previous": previous,
             "realtime": call["realtime"], "points": self.points, "minutes": minutes,
